@@ -55,3 +55,12 @@ test('poison message reaches the DLQ after 3 tries', async () => {
   assert.equal(s.queue.msgs.length, 0);
   assert.equal(JSON.parse(s.dlq.msgs[0].body).videoId, 'v1');
 });
+
+test('a swallowed error is logged with the receive count', async (ctx) => {
+  ctx.mock.method(console, 'error', () => {});
+  const boom = new Error('boom');
+  const s = setup(async () => { throw boom; });
+  await enqueueUploadReceived(s.queue, job);
+  assert.equal(await runOnce(s.deps), 'failed');
+  assert.deepEqual(console.error.mock.calls[0]?.arguments, ['upload job failed (receive 1)', boom]);
+});

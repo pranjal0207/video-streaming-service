@@ -23,7 +23,8 @@ export async function runOnce({ queue, dlq, done, handle, maxReceives = 3 }) {
     if (!dup) { await handle(job); await done.add(job.videoId); }
     await queue.delete(msg.receipt); // delete last: a crash before this line means redelivery, never loss
     return dup ? 'duplicate' : 'ok';
-  } catch {
+  } catch (err) {
+    console.error(`upload job failed (receive ${msg.receiveCount})`, err);
     return 'failed'; // leave it: it reappears after the visibility timeout with receiveCount+1
   }
 }

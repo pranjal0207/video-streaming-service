@@ -8,7 +8,7 @@ Context: videos live in S3 at `userId/videoId/video`; metadata is in a table; pl
    worker: receive (message hidden for the visibility timeout)
      -> done-set has videoId? yes: delete, stop
      -> handle(job); done-set.add(videoId); delete
-     -> any failure: do nothing; message reappears with receiveCount+1
+     -> any failure: log it; message reappears with receiveCount+1
      -> receiveCount > N: copy to DLQ, delete from main queue
 
 2. Metadata sync
