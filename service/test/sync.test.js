@@ -41,3 +41,31 @@ test('URL-encoded keys are decoded; malformed keys are skipped', async () => {
   assert.ok(t.items.has('v 1'));
   assert.equal((await h(ev('junk', '02')))[0].written, false);
 });
+
+test('extensionless keys, as stream-craft-server writes them, land in their own fields', async () => {
+  const { t, h } = make();
+  await h(ev('u1/v1/video', '01'));
+  await h(ev('u1/v1/thumbnail', '02'));
+  const item = t.items.get('v1');
+  assert.equal(item.videoKey, 'u1/v1/video');
+  assert.equal(item.thumbnailKey, 'u1/v1/thumbnail');
+});
+
+test('an unknown asset name is skipped with a reason, not stored as the video', async (ctx) => {
+  ctx.mock.method(console, 'warn', () => {});
+  const { t, h } = make();
+  for (const key of ['u1/v1/captions.vtt', 'u1/v1/thumbnail-old.png']) {
+    assert.deepEqual(await h(ev(key, '01')), [{ key, written: false, reason: 'unknown asset' }]);
+  }
+  assert.equal(t.items.size, 0);
+  assert.equal(console.warn.mock.callCount(), 2);
+});
+
+test('assets with an extension are classified by name', async () => {
+  const { t, h } = make();
+  await h(ev('u1/v1/video.mp4', '01'));
+  await h(ev('u1/v1/thumbnail.jpeg', '02'));
+  const item = t.items.get('v1');
+  assert.equal(item.videoKey, 'u1/v1/video.mp4');
+  assert.equal(item.thumbnailKey, 'u1/v1/thumbnail.jpeg');
+});

@@ -13,7 +13,8 @@ Context: videos live in S3 at `userId/videoId/video`; metadata is in a table; pl
 
 2. Metadata sync
    S3 ObjectCreated --> Lambda handler(event)
-     -> parse key -> (userId, videoId, video|thumbnail)
+     -> parse key -> (userId, videoId, video|thumbnail; extension optional)
+     -> any other name: log, skip
      -> version = S3 sequencer, padded
      -> UPDATE videos SET <field>=key, <field>Version=v
         IF no version yet OR stored version < v
