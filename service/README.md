@@ -10,9 +10,9 @@ Small Node 20 (ES modules, `node:test`) service in ports-and-adapters style. Eac
 3. **Creator alerts** (`src/alerts/`): `engagement` events (comment, like) go to topic `video.engagement` keyed by videoId; a consumer stores one alert per event id and commits the offset only after the alert is stored.
 4. **Playback URLs** (`src/playback/`): CloudFront signed URLs (custom policy, RSA-SHA1 via `node:crypto`) valid 60 s; `canPlay(user, video)` gates issuing, so a takedown stops new URLs at once and old ones die within one window.
 
-## Tested (17 tests, in-memory fakes only)
-- Upload: success, duplicate delivery once, crash before delete then redelivery with a single effect, poison message to DLQ after 3 tries.
-- Sync: sample S3 events, redelivery no-op, older event ignored, sequencer padding, URL-encoded and malformed keys.
+## Tested (21 tests, in-memory fakes only)
+- Upload: success, duplicate delivery once, crash before delete then redelivery with a single effect, poison message to DLQ after 3 tries, a failed job is logged.
+- Sync: sample S3 events, redelivery no-op, older event ignored, sequencer padding, URL-encoded and malformed keys, keys with and without an extension, unknown asset names skipped.
 - Alerts: per-key order, duplicate event gives one alert, crash before commit then replay gives no second alert, failing handler does not commit.
 - Playback: signature and policy fields verified with a verifier written in the test using a throwaway RSA key generated at test time (never written to disk), expired and tampered URLs rejected, `canPlay` rules, takedown window.
 
