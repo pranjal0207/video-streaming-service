@@ -8,12 +8,13 @@ Context: videos live in S3 at `userId/videoId/video`; metadata is in a table; pl
    worker: receive (message hidden for the visibility timeout)
      -> done-set has videoId? yes: delete, stop
      -> handle(job); done-set.add(videoId); delete
-     -> any failure: do nothing; message reappears with receiveCount+1
+     -> any failure: log it; message reappears with receiveCount+1
      -> receiveCount > N: copy to DLQ, delete from main queue
 
 2. Metadata sync
    S3 ObjectCreated --> Lambda handler(event)
-     -> parse key -> (userId, videoId, video|thumbnail)
+     -> parse key -> (userId, videoId, video|thumbnail; extension optional)
+     -> any other name: log, skip
      -> version = S3 sequencer, padded
      -> UPDATE videos SET <field>=key, <field>Version=v
         IF no version yet OR stored version < v
