@@ -1,11 +1,12 @@
-// Adapter on kafkajs. WRITTEN BUT NOT RUN: no Kafka broker was available.
-// Note: unlike the fake, kafkajs consume() never returns; it runs until disconnect.
+// Adapter on kafkajs. Run against a local single-node broker (test/integration/).
+// Note: unlike the fake, consume() returns once the consumer is running; it keeps running until close().
 import { Kafka } from 'kafkajs';
 
 export class KafkaBroker {
   constructor({ brokers = (process.env.KAFKA_BROKERS ?? '').split(','), clientId = 'video-streaming-service' } = {}) {
     this.kafka = new Kafka({ clientId, brokers });
     this.producer = this.kafka.producer({ idempotent: true });
+    this.consumers = [];
   }
   async produce(topic, key, value) {
     await this.producer.connect(); // no-op if already connected
@@ -13,8 +14,10 @@ export class KafkaBroker {
   }
   async consume(topic, groupId, handler) {
     const consumer = this.kafka.consumer({ groupId });
+    this.consumers.push(consumer);
     await consumer.connect();
-    await consumer.subscribe({ topic });
+    // A group with no committed offset starts at the oldest event, so nothing published before it joined is lost.
+    await consumer.subscribe({ topic, fromBeginning: true });
     await consumer.run({
       autoCommit: false, // we commit by hand, after the handler succeeded
       eachMessage: async ({ topic, partition, message }) => {
@@ -22,5 +25,9 @@ export class KafkaBroker {
         await consumer.commitOffsets([{ topic, partition, offset: String(Number(message.offset) + 1) }]);
       },
     });
+  }
+  async close() {
+    await Promise.all(this.consumers.splice(0).map((consumer) => consumer.disconnect()));
+    await this.producer.disconnect();
   }
 }
