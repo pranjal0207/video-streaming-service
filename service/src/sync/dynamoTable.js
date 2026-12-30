@@ -1,4 +1,4 @@
-// Adapter for real DynamoDB. WRITTEN BUT NOT RUN: no AWS account or network was available.
+// Adapter for DynamoDB. Run against an emulator (test/integration/), not against AWS.
 import { DynamoDBClient, ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 

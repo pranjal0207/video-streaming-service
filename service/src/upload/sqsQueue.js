@@ -1,4 +1,4 @@
-// Adapter for the real SQS. WRITTEN BUT NOT RUN: no AWS account or network was available.
+// Adapter for SQS. Run against an emulator (test/integration/), not against AWS.
 // Needs a queue created with a visibility timeout; the URL comes from the environment.
 import { SQSClient, SendMessageCommand, ReceiveMessageCommand, DeleteMessageCommand } from '@aws-sdk/client-sqs';
 
